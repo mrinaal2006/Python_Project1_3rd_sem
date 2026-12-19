@@ -1,4 +1,4 @@
-# DISASTER RELIEF RESOURCE DISTRIBUTION SYSTEM (simple version)
+# DISASTER RELIEF RESOURCE DISTRIBUTION SYSTEM 
 
 # 1. Camps: [Population, Severity, Vulnerable, Required Water, Received Water]
 camps = {
