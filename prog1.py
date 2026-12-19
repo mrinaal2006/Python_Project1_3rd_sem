@@ -1,6 +1,9 @@
-# DISASTER RELIEF RESOURCE DISTRIBUTION SYSTEM 
 
-# 1. Camps: [Population, Severity, Vulnerable, Required Water, Received Water]
+# DISASTER RELIEF RESOURCE DISTRIBUTION SYSTEM
+
+
+# 1. Camps: [Population, Severity, Vulnerable, Required, Received]
+
 camps = {
     "C1": [500, 80, 120, 300, 0],
     "C2": [350, 90, 100, 250, 0],
@@ -8,10 +11,17 @@ camps = {
     "C4": [250, 95, 80, 150, 0]
 }
 
-# 2. Water stock at each distribution centre (litres)
-centres = {"DC1": 500, "DC2": 350}
 
-# 3. Roads (weighted graph): distance in km
+# 2. Distribution Centre Stock
+
+centres = {
+    "DC1": 500,
+    "DC2": 350
+}
+
+
+# 3. Roads and distances
+
 roads = {
     "DC1": {"C1": 12, "C3": 9},
     "DC2": {"C2": 6, "C4": 11},
@@ -21,131 +31,300 @@ roads = {
     "C4": {"C3": 8, "C2": 9, "DC2": 11}
 }
 
-# 4. Vehicle capacity (litres per trip)
 capacity = 200
 
 
-# 5. Priority: P = 0.5*S + 0.3*R + 0.2*V
+# 4. Calculate Priority
+
 def calculate_priority():
+
     priority = {}
-    for camp in camps:
-        population, severity, vulnerable, required, received = camps[camp]
+
+    for camp, data in camps.items():
+
+        population, severity, vulnerable, required, received = data
+
         if received < required:
+
             R = (required - received) / required * 100
             V = vulnerable / population * 100
-            priority[camp] = 0.5 * severity + 0.3 * R + 0.2 * V
+
+            P = 0.5 * severity + 0.3 * R + 0.2 * V
+
+            priority[camp] = P
+
     return priority
 
 
-# 6. Shortest path from start to goal (Dijkstra)
-def shortest_path(start, goal):
-    distance = {start: 0}
-    path = {start: [start]}
+# Display camp priorities
+
+def show_priority(priority):
+
+    for camp, value in priority.items():
+
+        print("  ", camp, ":", round(value, 2))
+
+
+# 5. Dijkstra Algorithm
+
+def dijkstra(start, goal):
+
+    distance = {node: float('inf') for node in roads}
+    distance[start] = 0
+
+    previous = {}
     visited = []
-    while True:
-        # pick the closest node not visited yet
+
+    while len(visited) < len(roads):
+
         current = None
-        for node in distance:
+
+        for node in roads:
+
             if node not in visited:
+
                 if current is None or distance[node] < distance[current]:
+
                     current = node
-        if current is None:
-            return None, None          # goal cannot be reached
+
+        if current is None or distance[current] == float('inf'):
+
+            return None, None
+
         if current == goal:
-            return distance[goal], path[goal]
+
+            break
+
         visited.append(current)
-        for nxt in roads[current]:
-            new_dist = distance[current] + roads[current][nxt]
-            if nxt not in distance or new_dist < distance[nxt]:
-                distance[nxt] = new_dist
-                path[nxt] = path[current] + [nxt]
+
+        for neighbour, weight in roads[current].items():
+
+            new_distance = distance[current] + weight
+
+            if new_distance < distance[neighbour]:
+
+                distance[neighbour] = new_distance
+                previous[neighbour] = current
+
+    # Create shortest path
+
+    path = []
+    current = goal
+
+    while current != start:
+
+        path.append(current)
+
+        if current not in previous:
+
+            return None, None
+
+        current = previous[current]
+
+    path.append(start)
+    path.reverse()
+
+    return distance[goal], path
 
 
-# 7. Road blockage and stock replenishment
+# 6. Block a Road
+
 def block_road(a, b):
-    del roads[a][b]
-    del roads[b][a]
-    print("\n!! Road", a, "-", b, "is BLOCKED")
 
-def replenish(centre, amount):
-    centres[centre] += amount
-    print("\n!!", centre, "got", amount, "L more water")
+    if b in roads[a]:
+
+        del roads[a][b]
+
+    if a in roads[b]:
+
+        del roads[b][a]
+
+    print("\n[ROAD ALERT] Road blocked:", a, "-", b)
 
 
-# 8. Main distribution process
+# 7. Main Distribution Process
+
 delivery = 0
 unreachable = []
 
+road_blocked = False
+
 while True:
 
-    # events during execution
-    if delivery == 1:
+    # Block road after first delivery
+
+    if delivery == 1 and not road_blocked:
+
         block_road("DC2", "C2")
-    if delivery == 3:
-        replenish("DC2", 200)
+        road_blocked = True
 
     priority = calculate_priority()
+
+    # Remove unreachable camps
+
     for camp in unreachable:
+
         priority.pop(camp, None)
 
-    if len(priority) == 0:
-        break
-    if sum(centres.values()) == 0:
-        print("\nAll centres are empty. Stopping.")
+    if not priority:
+
         break
 
-    print("\nPRIORITY BEFORE DELIVERY:")
-    for camp in priority:
-        print(" ", camp, "=", round(priority[camp], 2))
+    if sum(centres.values()) == 0:
+
+        print("\nAll distribution centres are empty!")
+        break
+
+    # Priority before delivery
+
+    print("\n")
+    print("=" * 55)
+    print("             CAMP PRIORITY REPORT")
+    print("=" * 55)
+
+    print("\nPriority Before Delivery:")
+
+    show_priority(priority)
+
+    # Select highest priority camp
 
     camp = max(priority, key=priority.get)
 
-    # find the nearest centre that still has water
+    print("\nSelected Camp:", camp)
+
+    # Find nearest distribution centre
+
     best_centre = None
-    best_dist = None
-    best_route = None
+    best_distance = float('inf')
+    best_path = None
+
     for centre in centres:
+
         if centres[centre] > 0:
-            dist, route = shortest_path(centre, camp)
-            if dist is not None and (best_dist is None or dist < best_dist):
-                best_centre, best_dist, best_route = centre, dist, route
+
+            distance, path = dijkstra(centre, camp)
+
+            if distance is not None and distance < best_distance:
+
+                best_distance = distance
+                best_centre = centre
+                best_path = path
+
+    # Check unreachable camp
 
     if best_centre is None:
-        print("\n", camp, "is UNREACHABLE")
+
+        print("\n[WARNING]", camp, "is unreachable!")
+
         unreachable.append(camp)
         continue
 
-    # allocate without exceeding vehicle capacity
+    # Calculate water quantity
+
     remaining = camps[camp][3] - camps[camp][4]
+
     quantity = min(remaining, centres[best_centre], capacity)
 
-    # update inventory and camp
+    # Update stock and received water
+
     centres[best_centre] -= quantity
     camps[camp][4] += quantity
+
     delivery += 1
 
-    print("\nDELIVERY", delivery)
-    print("Selected Camp     :", camp)
-    print("Selected Centre   :", best_centre)
-    print("Route             :", " -> ".join(best_route), "(", best_dist, "km )")
-    print("Water Allocated   :", quantity, "L")
-    print("Remaining Need    :", camps[camp][3] - camps[camp][4], "L")
+    # Delivery report
 
-    print("PRIORITY AFTER DELIVERY:")
-    after = calculate_priority()
-    for c in after:
-        print(" ", c, "=", round(after[c], 2))
+    print("\n")
+    print("-" * 55)
+    print("                 DELIVERY REPORT")
+    print("-" * 55)
+
+    print("Delivery Number       :", delivery)
+    print("Selected Camp         :", camp)
+    print("Distribution Centre   :", best_centre)
+    print("Delivery Route        :", " -> ".join(best_path))
+    print("Distance              :", best_distance, "km")
+    print("Water Allocated       :", quantity, "Litres")
+
+    print("Remaining Requirement :",
+          camps[camp][3] - camps[camp][4], "Litres")
+
+    # Priority after delivery
+
+    print("\n")
+    print("-" * 55)
+    print("             PRIORITY AFTER DELIVERY")
+    print("-" * 55)
+
+    new_priority = calculate_priority()
+
+    if new_priority:
+
+        show_priority(new_priority)
+
+    else:
+
+        print("All camps received their required water.")
+
+    # Distribution centre inventory
+
+    print("\n")
+    print("-" * 55)
+    print("        DISTRIBUTION CENTRE INVENTORY")
+    print("-" * 55)
+
+    for centre, stock in centres.items():
+
+        print("  ", centre, ":", stock, "Litres")
+
+    print("-" * 55)
 
 
-# 9. Final report
-print("\n========== FINAL REPORT ==========")
+# 8. Final Report
 
-print("\nRemaining Requirements:")
-for camp in camps:
-    print(" ", camp, ":", camps[camp][3] - camps[camp][4], "L")
+print("\n\n")
+print("=" * 55)
+print("                  FINAL REPORT")
+print("=" * 55)
 
-print("\nUnreachable Camps:", unreachable if unreachable else "None")
 
-print("\nDistribution Centre Inventory:")
-for centre in centres:
-    print(" ", centre, ":", centres[centre], "L")
+# Remaining water requirements
+
+print("\n1. REMAINING WATER REQUIREMENTS")
+print("-" * 55)
+
+for camp, data in camps.items():
+
+    print("  ", camp, ":", data[3] - data[4], "Litres")
+
+
+# Unreachable camps
+
+print("\n2. UNREACHABLE CAMPS")
+print("-" * 55)
+
+if unreachable:
+
+    for camp in unreachable:
+
+        print("  ", camp)
+
+else:
+
+    print("   No unreachable camps")
+
+
+# Final distribution centre inventory
+
+print("\n3. FINAL DISTRIBUTION CENTRE INVENTORY")
+print("-" * 55)
+
+for centre, stock in centres.items():
+
+    print("  ", centre, ":", stock, "Litres")
+
+
+print("\n")
+print("=" * 55)
+print("          RESOURCE DISTRIBUTION COMPLETED")
+print("=" * 55)
