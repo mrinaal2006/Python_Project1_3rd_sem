@@ -1,117 +1,183 @@
-# Disaster Relief Resource Distribution System
+# 🚨 Disaster Relief Resource Distribution System
 
-## Description
+## 📌 Project Overview
 
-A Python program that simulates delivering drinking water to relief camps after a disaster. It repeatedly picks the camp with the highest priority, finds the nearest distribution centre that still has water, and sends one vehicle load along the shortest open road route.
+The **Disaster Relief Resource Distribution System** is a Python-based project designed to distribute water efficiently among different disaster-affected camps.
 
-During the run, one road gets blocked and one centre receives extra stock. The program recalculates priorities and routes before every delivery, so it adapts to both events. It ends with a report of unmet needs, unreachable camps and leftover stock.
+The system calculates the priority of each camp based on its severity, remaining water requirement and vulnerable population. It then selects the highest-priority camp and finds the nearest available Distribution Centre (DC) using **Dijkstra's Shortest Path Algorithm**.
 
-## Features
+It also considers vehicle capacity, available water stock and blocked roads during the distribution process.
 
-- **Priority scoring:** ranks camps by severity, unmet water need and share of vulnerable people.
-- **Shortest route:** uses Dijkstra's algorithm on a weighted road graph (distances in km).
-- **Centre selection:** chooses the nearest reachable centre that has stock.
-- **Vehicle capacity limit:** delivers at most 200 L per trip, so large needs take several trips.
-- **Road blockage:** removes the DC2 - C2 road after delivery 1 and reroutes.
-- **Stock replenishment:** adds 200 L to DC2 after delivery 3.
-- **Unreachable camps:** skips and reports any camp that no stocked centre can reach.
-- **Reports:** prints priorities before and after each delivery, then a final summary.
+## 🎯 Objectives
 
-## How It Works
+- Calculate the priority of disaster-affected camps.
+- Identify the camp with the highest priority.
+- Find the nearest available Distribution Centre.
+- Calculate the shortest delivery route.
+- Distribute water according to vehicle capacity and available stock.
+- Handle road blockages.
+- Update water requirements and centre inventory.
+- Generate a final distribution report.
 
-### Priority formula
+## 🛠️ Technologies Used
 
-```
-P = 0.5 × S + 0.3 × R + 0.2 × V
-```
+- **Programming Language:** Python
+- **Data Structure:** Dictionary, List
+- **Algorithms:** Dijkstra's Shortest Path Algorithm
+- **Concepts:** Graph, Greedy Approach, Priority Calculation
 
-| Symbol | Meaning |
-|--------|---------|
-| S | Severity score of the camp |
-| R | Unmet water need: (required - received) / required × 100 |
-| V | Vulnerable people: vulnerable / population × 100 |
+## 📊 Initial Data
 
-### Steps
+### 1. Camp Information
 
-1. Calculate the priority of every camp that still needs water.
-2. Select the camp with the highest priority.
-3. Find the nearest centre with stock using Dijkstra's algorithm.
-4. Deliver the smallest of the camp's remaining need, the centre's stock and the vehicle capacity.
-5. Update the stock and the camp's received water.
-6. Repeat until all needs are met, the centres are empty, or the remaining camps cannot be reached.
+Each camp contains the following information:
 
-### Data structures
+`[Population, Severity, Vulnerable, Required Water, Received Water]`
 
-| Data | Structure |
-|------|-----------|
-| Camps | Dictionary of lists |
-| Centre stock | Dictionary |
-| Road network | Nested dictionary (weighted graph) |
-| Visited nodes, routes, unreachable camps | Lists |
-
-## Input Data
-
-| Camp | Population | Severity | Vulnerable | Required water |
-|------|-----------:|---------:|-----------:|---------------:|
+| Camp | Population | Severity | Vulnerable | Required Water |
+|---|---:|---:|---:|---:|
 | C1 | 500 | 80 | 120 | 300 L |
 | C2 | 350 | 90 | 100 | 250 L |
 | C3 | 700 | 60 | 200 | 400 L |
 | C4 | 250 | 95 | 80 | 150 L |
 
-Starting stock: DC1 has 500 L and DC2 has 350 L.
+### 2. Distribution Centre Stock
 
-To try other scenarios, edit `camps`, `centres`, `roads` and `capacity` at the top of the program.
+| Distribution Centre | Available Water |
+|---|---:|
+| DC1 | 500 L |
+| DC2 | 350 L |
 
-## How to Run
+**Total Available Water: 850 Litres**
 
-### Requirements
+### 3. Vehicle Capacity
 
-- Python 3
-- No external libraries
+The maximum water-carrying capacity of the delivery vehicle is:
 
-### Steps
+`capacity = 200`
 
-1. Save the program as `relief_distribution.py`.
-2. Open a terminal in the folder that contains the file.
-3. Run:
+Therefore, a vehicle can deliver a maximum of 200 litres in one delivery.
 
-   ```
-   python relief_distribution.py
-   ```
+## 🧮 Priority Calculation
 
-   On some macOS and Linux systems, use `python3` instead of `python`.
+The system calculates camp priority using the following formula:
 
-The program needs no user input.
+**P = 0.5S + 0.3R + 0.2V**
 
-## Sample Output
+Where:
 
-One delivery, after the DC2 - C2 road is blocked:
+- **P** = Final Priority Score
+- **S** = Severity of the disaster
+- **R** = Percentage of remaining water requirement
+- **V** = Percentage of vulnerable population
 
+Formulas:
+
+- R = (Remaining Water / Required Water) × 100
+- V = (Vulnerable Population / Total Population) × 100
+
+The camp with the highest priority score is selected first.
+
+## 🗺️ Algorithms Used
+
+### 1. Dijkstra's Algorithm
+
+Dijkstra's algorithm is used to find the shortest route between a Distribution Centre and a selected camp.
+
+It helps the system choose the nearest available Distribution Centre.
+
+### 2. Greedy Approach
+
+The system follows a greedy approach by selecting the camp with the highest priority score at each delivery step.
+
+### 3. Road Blocking
+
+After the first delivery, the road between DC2 and C2 is blocked.
+
+The system removes the road from the graph and searches for another available route.
+
+## ⚙️ Main Features
+
+1. **Priority Calculation:** Calculates the priority score of every camp.
+2. **Camp Selection:** Selects the highest-priority camp.
+3. **Nearest Centre Selection:** Finds the nearest Distribution Centre with available stock.
+4. **Shortest Route:** Uses Dijkstra's algorithm to calculate the shortest path.
+5. **Vehicle Capacity:** Limits each delivery to 200 litres.
+6. **Road Blocking:** Simulates a road blockage after the first delivery.
+7. **Stock Management:** Automatically updates the available water at each centre.
+8. **Unreachable Camp Detection:** Identifies camps that cannot be reached.
+9. **Final Report:** Displays remaining water requirements, unreachable camps and final inventory.
+
+## 🔄 Working Process
+
+1. Store camp information, distribution centre stock and road distances.
+2. Calculate the priority of each camp.
+3. Select the camp with the highest priority.
+4. Find the nearest distribution centre with available water.
+5. Calculate the shortest route using Dijkstra's algorithm.
+6. Calculate the water quantity based on remaining requirements, available stock and vehicle capacity.
+7. Update the camp's received water and distribution centre's remaining stock.
+8. Block the specified road after the first delivery.
+9. Recalculate priorities and repeat the process.
+10. Display the final distribution report.
+
+## ▶️ How to Run the Project
+
+**Step 1:** Install Python on your computer.
+
+**Step 2:** Clone the repository:
+
+```bash
+git clone YOUR_REPOSITORY_URL
 ```
-DELIVERY 2
-Selected Camp     : C2
-Selected Centre   : DC1
-Route             : DC1 -> C1 -> C2 ( 19 km )
-Water Allocated   : 200 L
-Remaining Need    : 50 L
+
+**Step 3:** Open the project folder:
+
+```bash
+cd Disaster-Relief-Resource-Distribution-System
 ```
 
-Final report, after 8 deliveries:
+**Step 4:** Run the Python file:
 
-```
-========== FINAL REPORT ==========
-
-Remaining Requirements:
-  C1 : 0 L
-  C2 : 0 L
-  C3 : 50 L
-  C4 : 0 L
-
-Unreachable Camps: None
-
-Distribution Centre Inventory:
-  DC1 : 0 L
-  DC2 : 0 L
+```bash
+python main.py
 ```
 
-C3 is left 50 L short because the camps need 1100 L in total and only 1050 L is available, including the replenishment.
+## 📋 Expected Output
+
+The program displays:
+
+- Camp priority report before delivery.
+- Selected camp information.
+- Selected Distribution Centre.
+- Shortest delivery route.
+- Distance travelled.
+- Water allocated.
+- Remaining water requirement.
+- Updated priority report.
+- Distribution centre inventory.
+- Final distribution report.
+
+## 🚀 Future Improvements
+
+- Add multiple resources such as food, medicine and clothing.
+- Support multiple delivery vehicles.
+- Add dynamic road blockage and reopening.
+- Implement a graphical user interface (GUI).
+- Add real-time disaster location tracking.
+- Generate downloadable distribution reports.
+
+## 👨‍💻 Project Information
+
+**Project Name:** Disaster Relief Resource Distribution System
+
+**Language:** Python
+
+**Project Type:** Data Structures and Algorithms Based Project
+
+**Main Algorithm:** Dijkstra's Shortest Path Algorithm
+
+---
+
+**Purpose:** To demonstrate how Python, graph algorithms and priority-based decision-making can help improve resource distribution during disaster situations.
+
