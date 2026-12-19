@@ -158,14 +158,7 @@ The program displays:
 - Distribution centre inventory.
 - Final distribution report.
 
-## 🚀 Future Improvements
 
-- Add multiple resources such as food, medicine and clothing.
-- Support multiple delivery vehicles.
-- Add dynamic road blockage and reopening.
-- Implement a graphical user interface (GUI).
-- Add real-time disaster location tracking.
-- Generate downloadable distribution reports.
 
 ## 👨‍💻 Project Information
 
